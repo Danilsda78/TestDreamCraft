@@ -135,6 +135,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Speed: 5
   Lifetime: 1
+  Recharge: 10
   CurrentLifetime: 0
 --- !u!58 &8030830854069878832
 CircleCollider2D:

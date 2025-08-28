@@ -89,7 +89,7 @@ public class SpawnEnemySystem : ISystemOnUpdate, ISystemOnStart
 
     private void Spawn()
     {
-        var go = GameObjectPool<EnemyView>.Instance.GetObj();
+        var go = _enemyViewPool.GetObj();
         go.transform.position = GetRandomSpawnPosition();
 
         var e = Entity.Create();

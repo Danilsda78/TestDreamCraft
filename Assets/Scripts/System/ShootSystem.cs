@@ -1,10 +1,12 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class ShootSystem : ISystemOnUpdate
 {
     private EntityManager _entityManager;
     private GameObjectPool<BulletView> _bulletPool;
-    public ShootSystem(EntityManager entityManager, GameObject bulletPrefab1, GameObject bulletPrefab2)
+
+    public ShootSystem(EntityManager entityManager, GameObject bulletPrefab1, GameObject bulletPrefabQueue)
     {
         _entityManager = entityManager;
         _bulletPool = new(bulletPrefab1);
@@ -12,28 +14,31 @@ public class ShootSystem : ISystemOnUpdate
 
     public void Update()
     {
-        if (Input.GetMouseButtonDown(0))
+        if (Input.GetMouseButton(0))
         {
-            var ePlayers = _entityManager.GetEntitiesWithComponents(typeof(Player));
-            int ePlayerId = -1;
-
-            foreach (var ePlayer in ePlayers)
-                ePlayerId = ePlayer;
-
-            if (ePlayerId < 0)
+            if (EventSystem.current.IsPointerOverGameObject())
                 return;
 
-            var cPlayer = _entityManager.GetComponent<Player>(ePlayerId);
-            var go = GameObjectPool<BulletView>.Instance.GetObj();
-            go.transform.position = cPlayer.PlayerView.transform.position;
-
-            var e = Entity.Create();
-            _entityManager.AddComponent(e.Id, new Bullet(go));
-            _entityManager.AddComponent(e.Id, new GameObjectRef(go.gameObject));
-            _entityManager.AddComponent(e.Id, new Direction(GetDirectionFromQuaternion(cPlayer.PlayerView.transform.rotation), go.Speed));
-            _entityManager.AddComponent(e.Id, new MoveDirection());
+            var weapon = _entityManager.GetComponent<Weapon>(GetIdPlayer()).Value;
+            weapon.Shoot();
         }
 
+        LifeBullet();
+    }
+
+    private int GetIdPlayer()
+    {
+        var ePlayers = _entityManager.GetEntitiesWithComponents(typeof(Player));
+        int id = 0;
+
+        foreach (var ePlayer in ePlayers)
+            id = ePlayer;
+
+        return id;
+    }
+
+    private void LifeBullet()
+    {
         var eBullets = _entityManager.GetEntitiesWithComponents(typeof(Bullet));
         foreach (var eBulletId in eBullets)
         {
@@ -48,16 +53,9 @@ public class ShootSystem : ISystemOnUpdate
         }
     }
 
-    private Vector2 GetDirectionFromQuaternion(Quaternion rotation)
-    {
-        float angleZ = rotation.eulerAngles.z;
-        float angleRad = (angleZ + 90f) * Mathf.Deg2Rad;
-        return new Vector2(Mathf.Cos(angleRad), Mathf.Sin(angleRad));
-    }
-
     private void DestroyBullet(ref Bullet c, int eId)
     {
-        GameObjectPool<BulletView>.Instance.ReturnObj(c.BulletView);
+        _bulletPool.ReturnObj(c.BulletView);
         _entityManager.RemoveEntity(eId);
     }
 }

@@ -1,22 +1,8 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class GameObjectPool<T> where T : MonoBehaviour
 {
-    // bad code :(
-    public static GameObjectPool<T> Instance
-    {
-        get
-        {
-            if (_instance == null)
-                throw new Exception($"Instance is null");
-
-            return _instance;
-        }
-    }
-
-    private static GameObjectPool<T> _instance = null;
     private int _initialPoolSize = 20;
     private GameObject _gameObjectPrefab;
     private Queue<T> _availableObject = new Queue<T>();
@@ -25,7 +11,6 @@ public class GameObjectPool<T> where T : MonoBehaviour
 
     public GameObjectPool(GameObject gameObjectPrefab)
     {
-        _instance = this;
         _gameObjectPrefab = gameObjectPrefab;
 
         InitializePool();
@@ -41,10 +26,10 @@ public class GameObjectPool<T> where T : MonoBehaviour
 
     private T CreateNewObj()
     {
-        GameObject bulletObject = GameObject.Instantiate(_gameObjectPrefab, _transformPoolParent);
-        T newObject = bulletObject.GetComponent<T>();
+        var @object = GameObject.Instantiate(_gameObjectPrefab, _transformPoolParent);
+        T newObject = @object.GetComponent<T>();
 
-        bulletObject.SetActive(false);
+        @object.SetActive(false);
         _allObject.Add(newObject);
         _availableObject.Enqueue(newObject);
 
@@ -81,11 +66,11 @@ public class GameObjectPool<T> where T : MonoBehaviour
 
     public void ReturnAllObject()
     {
-        foreach (var bullet in _allObject)
-            if (bullet.gameObject.activeSelf)
+        foreach (var @object in _allObject)
+            if (@object.gameObject.activeSelf)
             {
-                bullet.gameObject.SetActive(false);
-                _availableObject.Enqueue(bullet);
+                @object.gameObject.SetActive(false);
+                _availableObject.Enqueue(@object);
             }
     }
 }

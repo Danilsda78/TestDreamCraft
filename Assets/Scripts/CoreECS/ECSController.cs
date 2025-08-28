@@ -14,9 +14,9 @@ public class ECSController : MonoBehaviour
         InitializeEntities();
     }
 
-    private void Start() => _systemManager.Start();
-    private void Update() => _systemManager.Update();
-    private void FixedUpdate() => _systemManager.FixedUpdate();
+    protected void Start() => _systemManager.Start();
+    protected void Update() => _systemManager.Update();
+    protected void FixedUpdate() => _systemManager.FixedUpdate();
     protected virtual void InitializeSystems() { }
     protected virtual void InitializeEntities() { }
     public EntityManager GetEntityManager() => _entityManager;
