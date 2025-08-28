@@ -1,0 +1,1 @@
+public struct MouseControlled : IComponent { }

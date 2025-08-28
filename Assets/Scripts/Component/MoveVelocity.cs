@@ -1,0 +1,1 @@
+public struct MoveVelocity : IComponent { }
