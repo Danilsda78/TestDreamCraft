@@ -1,4 +1,3 @@
-﻿public interface ISystem
-{
-
+﻿public interface ISystem {
+    public EntityManager EntityManager {  get; set; }
 }

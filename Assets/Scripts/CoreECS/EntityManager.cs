@@ -12,7 +12,7 @@ public class EntityManager
         _entityComponents = new Dictionary<int, HashSet<Type>>();
     }
 
-    public void AddComponent<T>(int entityId, T component) where T : IComponent
+    public T AddComponent<T>(int entityId, T component) where T : IComponent
     {
         var type = typeof(T);
 
@@ -25,6 +25,7 @@ public class EntityManager
             _entityComponents[entityId] = new HashSet<Type>();
 
         _entityComponents[entityId].Add(type);
+        return component;
     }
 
     public bool RemoveComponent<T>(int entityId) where T : IComponent

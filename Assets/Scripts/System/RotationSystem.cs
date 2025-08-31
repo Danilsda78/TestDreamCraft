@@ -1,14 +1,7 @@
 ﻿using UnityEngine;
 
-public class RotationSystem : ISystemOnUpdate
+public class RotationSystem : BaseSystem, ISystemOnUpdate
 {
-    private EntityManager _entityManager;
-
-    public RotationSystem(EntityManager entityManager)
-    {
-        _entityManager = entityManager;
-    }
-
     public void Update()
     {
         SetRotation();
@@ -16,13 +9,13 @@ public class RotationSystem : ISystemOnUpdate
 
     private void SetRotation()
     {
-        var entities = _entityManager.GetEntitiesWithComponents(typeof(GameObjectRef), typeof(Target));
+        var entities = EntityManager.GetEntitiesWithComponents(typeof(GameObjectRef), typeof(Target));
 
         foreach (var entityId in entities)
         {
-            var go = _entityManager.GetComponent<GameObjectRef>(entityId).Value;
-            var targetId = _entityManager.GetComponent<Target>(entityId).EntityId;
-            var targetPosition = _entityManager.GetComponent<GameObjectRef>(targetId).Value.transform.position;
+            var go = EntityManager.GetComponent<GameObjectRef>(entityId).Value;
+            var targetId = EntityManager.GetComponent<Target>(entityId).EntityId;
+            var targetPosition = EntityManager.GetComponent<GameObjectRef>(targetId).Value.transform.position;
 
             go.transform.rotation = GetAngleToTarget(go.transform.position, targetPosition);
         }

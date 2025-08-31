@@ -1,30 +1,18 @@
-﻿using System;
-using UnityEngine;
-using UnityEngine.UIElements;
-
-public class EnemyFollowSystem : ISystemOnUpdate
+﻿public class EnemyFollowSystem : BaseSystem, ISystemOnUpdate
 {
-    private EntityManager _entityManager;
-
-    public EnemyFollowSystem(EntityManager entityManager)
-    {
-        _entityManager = entityManager;
-    }
-
-
     public void Update()
     {
-        var entities = _entityManager.GetEntitiesWithComponents(typeof(Enemy), typeof(Target));
+        var entities = EntityManager.GetEntitiesWithComponents(typeof(Enemy), typeof(Target));
 
         foreach (var entityId in entities)
         {
-            var go = _entityManager.GetComponent<Enemy>(entityId).EnemyView;
-            var targetId = _entityManager.GetComponent<Target>(entityId).EntityId;
-            var goTarget = _entityManager.GetComponent<GameObjectRef>(targetId);
+            var go = EntityManager.GetComponent<Enemy>(entityId).EnemyView;
+            var targetId = EntityManager.GetComponent<Target>(entityId).EntityId;
+            var goTarget = EntityManager.GetComponent<GameObjectRef>(targetId);
             var direction = (goTarget.Value.transform.position - go.transform.position).normalized;
 
-            _entityManager.AddComponent(entityId, new Direction(direction, go.Speed));
-            _entityManager.AddComponent(entityId, new MoveVelocity());
+            EntityManager.AddComponent(entityId, new Direction(direction, go.Speed));
+            EntityManager.AddComponent(entityId, new MoveVelocity());
         }
     }
 }

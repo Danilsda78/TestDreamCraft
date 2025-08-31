@@ -1,59 +1,45 @@
-﻿using System.Threading;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class GameECSController : ECSController
 {
+    [Header("Player")]
     [SerializeField] private PlayerView _playerPrefab;
-    [SerializeField] private EnemyView _enemyPrefab;
     [SerializeField] private GameObject _mousePrefab;
-    [SerializeField] private GameObject _bulletPrefab;
+    [Header("Enemy")]
+    [SerializeField] private List<EnemyView> _enemyPrefabList;
+    [Header("Bullet")]
+    [SerializeField] private GameObject _bulletPistoletPrefab;
+    [SerializeField] private GameObject _bulletAutomatPrefab;
+    [Header("Ui")]
     [SerializeField] private Button _buttonPistolet;
     [SerializeField] private Button _buttonAutomat;
-
-    private int _mouseEntityId;
+    [SerializeField] private Button _Reset;
 
     protected override void InitializeSystems()
     {
-        _systemManager.AddSystem(new InputDirectionSystem(_entityManager));
-        _systemManager.AddSystem(new MovementSystem(_entityManager));
-        _systemManager.AddSystem(new MouseSetPositionSystem(_entityManager));
-        _systemManager.AddSystem(new RotationSystem(_entityManager));
-        _systemManager.AddSystem(new ShootSystem(_entityManager, _bulletPrefab, _bulletPrefab));
-        _systemManager.AddSystem(new SpawnEnemySystem(_entityManager, _enemyPrefab));
-        _systemManager.AddSystem(new EnemyFollowSystem(_entityManager));
-        _systemManager.AddSystem(new ChangeWeaponsSystem(_entityManager, _buttonPistolet, _buttonAutomat, _bulletPrefab));
+        _systemManager.AddSystem(new PlayerSystem(_playerPrefab, _mousePrefab));
+        _systemManager.AddSystem(new InputDirectionSystem());
+        _systemManager.AddSystem(new MovementSystem());
+        _systemManager.AddSystem(new MouseSetPositionSystem());
+        _systemManager.AddSystem(new RotationSystem());
+        _systemManager.AddSystem(new ShootSystem());
+        _systemManager.AddSystem(new SpawnEnemySystem(_enemyPrefabList));
+        _systemManager.AddSystem(new EnemyFollowSystem());
+        _systemManager.AddSystem(new ChangeWeaponsSystem(_buttonPistolet, _buttonAutomat, _bulletPistoletPrefab, _bulletAutomatPrefab));
+        _systemManager.AddSystem(new DamageSystem());
     }
 
     protected override void InitializeEntities()
     {
-        _mouseEntityId = CreateMouse();
-        CreatePlayer(_mouseEntityId);
+        _Reset.onClick.AddListener(ReloadScene);
     }
 
-    private int CreateMouse()
+    private void ReloadScene()
     {
-        var entity = Entity.Create();
-        var go = Instantiate(_mousePrefab);
-
-        _entityManager.AddComponent(entity.Id, new GameObjectRef(go));
-        _entityManager.AddComponent(entity.Id, new MouseControlled());
-        _entityManager.AddComponent(entity.Id, new MoveDirection());
-
-        return entity.Id;
-    }
-
-    private int CreatePlayer(int targetId)
-    {
-        var entity = Entity.Create();
-        var go = Instantiate(_playerPrefab);
-
-        _entityManager.AddComponent(entity.Id, new Player(go));
-        _entityManager.AddComponent(entity.Id, new GameObjectRef(go.gameObject));
-        _entityManager.AddComponent(entity.Id, new MoveVelocity());
-        _entityManager.AddComponent(entity.Id, new Target(targetId));
-
-        return entity.Id;
+        int currentSceneIndex = SceneManager.GetActiveScene().buildIndex;
+        SceneManager.LoadScene(currentSceneIndex);
     }
 }

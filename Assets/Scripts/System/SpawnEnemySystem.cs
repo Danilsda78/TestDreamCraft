@@ -1,26 +1,27 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using Random = UnityEngine.Random;
 
-public class SpawnEnemySystem : ISystemOnUpdate, ISystemOnStart
+public class SpawnEnemySystem : BaseSystem, ISystemOnUpdate, ISystemOnStart
 {
-    private EntityManager _entityManager;
     private Camera _mainCamera;
     private float _spawnOffset = .5f;
     private float _spawnInterval = 1f;
     private float _spawnIntervalDelta = 0;
-    private GameObjectPool<EnemyView> _enemyViewPool;
+    private List<GameObjectPool<EnemyView>> _poolList = new();
+    private Dictionary<int, GameObjectPool<EnemyView>> _idPoolDictionary = new();
     private int _targetId;
 
-    public SpawnEnemySystem(EntityManager entityManager, EnemyView enemyPrefab)
+    public SpawnEnemySystem(List<EnemyView> enemyPrefabList)
     {
-        _entityManager = entityManager;
-        _enemyViewPool = new(enemyPrefab.gameObject);
+        foreach (var enemyView in enemyPrefabList)
+            _poolList.Add(new GameObjectPool<EnemyView>(enemyView.gameObject));
     }
 
     public void Start()
     {
         _mainCamera = Camera.main;
-        var entities = _entityManager.GetEntitiesWithComponents(typeof(Player));
+        var entities = EntityManager.GetEntitiesWithComponents(typeof(Player));
 
         foreach (var entity in entities)
             _targetId = entity;
@@ -35,6 +36,56 @@ public class SpawnEnemySystem : ISystemOnUpdate, ISystemOnStart
         }
 
         _spawnIntervalDelta -= Time.deltaTime;
+    }
+
+    private void Spawn()
+    {
+        var entityes = EntityManager.GetEntitiesWithComponents(typeof(Player));
+        var isStop = true;
+
+        foreach (var entity in entityes)
+            isStop = false;
+
+        if (isStop)
+            return;
+
+        CreateEnemy();
+    }
+
+    private void CreateEnemy()
+    {
+        var rnd = Random.Range(0, _poolList.Count);
+
+        var e = Entity.Create();
+        var enemy = _poolList[rnd].GetObj();
+        enemy.transform.position = GetRandomSpawnPosition();
+        enemy.EntityId = e.Id;
+        enemy.ETrigger += CreateEntityDamageble;
+
+        EntityManager.AddComponent(e.Id, new Enemy(enemy));
+        EntityManager.AddComponent(e.Id, new GameObjectRef(enemy.gameObject, OnDestroy));
+        EntityManager.AddComponent(e.Id, new Health(enemy.MaxHealth, enemy.OnReloudHpBar));
+
+        SetTarget(e.Id);
+
+        _idPoolDictionary.Add(e.Id, _poolList[rnd]);
+    }
+
+    private void CreateEntityDamageble(EnemyView enemy, int targetId)
+    {
+        if (targetId != _targetId)
+            return;
+
+        EntityManager.AddComponent(Entity.Create().Id, new Damage(_targetId, enemy.Damage, enemy.EntityId));
+    }
+
+    private void OnDestroy(int Id)
+    {
+        var enemy = EntityManager.GetComponent<Enemy>(Id).EnemyView;
+        _idPoolDictionary.TryGetValue(Id, out var pool);
+
+        pool.ReturnObj(enemy);
+        EntityManager.RemoveEntity(Id);
     }
 
     private Vector3 GetRandomSpawnPosition()
@@ -87,14 +138,11 @@ public class SpawnEnemySystem : ISystemOnUpdate, ISystemOnStart
         return spawnPosition;
     }
 
-    private void Spawn()
+    private void SetTarget(int Id)
     {
-        var go = _enemyViewPool.GetObj();
-        go.transform.position = GetRandomSpawnPosition();
+        var entityes = EntityManager.GetEntitiesWithComponents(typeof(Player));
 
-        var e = Entity.Create();
-        _entityManager.AddComponent(e.Id, new Enemy(go));
-        _entityManager.AddComponent(e.Id, new GameObjectRef(go.gameObject));
-        _entityManager.AddComponent(e.Id, new Target(_targetId));
+        foreach (var entity in entityes)
+            EntityManager.AddComponent(Id, new Target(entity));
     }
 }

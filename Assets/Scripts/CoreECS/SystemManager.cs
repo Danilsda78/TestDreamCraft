@@ -20,6 +20,7 @@ public class SystemManager
 
     public void AddSystem(ISystem system)
     {
+        system.EntityManager = _entityManager;
         _systems.Add(system);
 
         if (system is ISystemOnStart)

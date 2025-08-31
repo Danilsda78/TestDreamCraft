@@ -287,8 +287,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ecc7d08a3e9e02c45b003976004cc1a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _hpBar: {fileID: 3731242756221276462}
   Speed: 1
-  Sprite: {fileID: 6983682591458502382}
+  MaxHealth: 50
 --- !u!1 &6047019041567771797
 GameObject:
   m_ObjectHideFlags: 0

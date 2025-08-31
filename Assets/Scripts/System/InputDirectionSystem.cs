@@ -1,29 +1,22 @@
 using UnityEngine;
 
-public class InputDirectionSystem : ISystemOnUpdate
+public class InputDirectionSystem : BaseSystem, ISystemOnUpdate
 {
-    private EntityManager _entityManager;
-
-    public InputDirectionSystem(EntityManager entityManager)
-    {
-        _entityManager = entityManager;
-    }
-
 
     public void Update()
     {
         Vector3 inputDirection = GetInputDirection();
 
-        var entities = _entityManager.GetEntitiesWithComponents(typeof(Player));
+        var entities = EntityManager.GetEntitiesWithComponents(typeof(Player));
 
         foreach (var entityId in entities)
         {
-            var speed = _entityManager.GetComponent<Player>(entityId).PlayerView.Speed;
+            var speed = EntityManager.GetComponent<Player>(entityId).PlayerView.Speed;
 
             if (inputDirection != Vector3.zero)
-                _entityManager.AddComponent(entityId, new Direction(inputDirection, speed));
-            else if (_entityManager.HasComponent<Direction>(entityId))
-                _entityManager.RemoveComponent<Direction>(entityId);
+                EntityManager.AddComponent(entityId, new Direction(inputDirection, speed));
+            else if (EntityManager.HasComponent<Direction>(entityId))
+                EntityManager.RemoveComponent<Direction>(entityId);
         }
     }
 

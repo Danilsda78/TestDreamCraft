@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections;
 using UnityEngine;
 
 public class WeaponAutomat : IWeapon
@@ -29,24 +24,25 @@ public class WeaponAutomat : IWeapon
     private IEnumerator ShootQueue()
     {
         var player = _entityManager.GetComponent<Player>(GetIdPlayer()).PlayerView;
-        BulletView bullet;
 
         for (int i = 0; i < 3; i++)
         {
-            bullet = _bulletPool.GetObj();
+            var e = Entity.Create();
+            var bullet = _bulletPool.GetObj();
+
             bullet.transform.position = player.transform.position;
             _nextFireTime = Time.time + 1f / bullet.AttackSpeed;
+            bullet.EntityId = e.Id;
+            bullet.ETrigger += CreateEntityDamageble;
 
-            var e = Entity.Create();
-
-            _entityManager.AddComponent(e.Id, new Bullet(bullet));
+            _entityManager.AddComponent(e.Id, new Bullet(bullet, _bulletPool));
             _entityManager.AddComponent(e.Id, new GameObjectRef(bullet.gameObject));
             _entityManager.AddComponent(e.Id, new Direction(GetDirection(player.transform.rotation), bullet.Speed));
             _entityManager.AddComponent(e.Id, new MoveDirection());
 
+            CoroutineRunner.StartCoroutine(LifeBullet(bullet));
             yield return new WaitForSeconds(0.1f);
         }
-
     }
 
     private Vector3 GetDirection(Quaternion rotation)
@@ -65,5 +61,28 @@ public class WeaponAutomat : IWeapon
             id = ePlayer;
 
         return id;
+    }
+
+    private IEnumerator LifeBullet(BulletView bullet)
+    {
+        yield return new WaitForSeconds(bullet.Lifetime);
+        DestroyBullet(bullet);
+    }
+
+    private void CreateEntityDamageble(BulletView bullet, int idTarget)
+    {
+        if (idTarget == GetIdPlayer())
+            return;
+
+        var e = Entity.Create();
+        
+        _entityManager.AddComponent(e.Id, new Damage(idTarget, bullet.Damage, bullet.EntityId));
+        DestroyBullet(bullet);
+    }
+
+    private void DestroyBullet(BulletView bullet)
+    {
+        _bulletPool.ReturnObj(bullet);
+        _entityManager.RemoveEntity(bullet.EntityId);
     }
 }

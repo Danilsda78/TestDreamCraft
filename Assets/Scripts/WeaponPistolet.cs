@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using UnityEngine;
 
 public class WeaponPistolet : IWeapon
 {
@@ -17,17 +18,20 @@ public class WeaponPistolet : IWeapon
         if (Time.time < _nextFireTime)
             return;
 
-        var cPlayer = _entityManager.GetComponent<Player>(GetIdPlayer());
-        var go = _bulletPool.GetObj();
-        go.transform.position = cPlayer.PlayerView.transform.position;
-
         var e = Entity.Create();
-        _entityManager.AddComponent(e.Id, new Bullet(go));
-        _entityManager.AddComponent(e.Id, new GameObjectRef(go.gameObject));
-        _entityManager.AddComponent(e.Id, new Direction(GetDirection(cPlayer.PlayerView.transform.rotation), go.Speed));
+        var cPlayer = _entityManager.GetComponent<Player>(GetIdPlayer());
+        var bullet = _bulletPool.GetObj();
+        bullet.transform.position = cPlayer.PlayerView.transform.position;
+        bullet.EntityId = e.Id;
+        bullet.ETrigger += CreateEntityDamageble;
+
+        _entityManager.AddComponent(e.Id, new Bullet(bullet, _bulletPool));
+        _entityManager.AddComponent(e.Id, new GameObjectRef(bullet.gameObject));
+        _entityManager.AddComponent(e.Id, new Direction(GetDirection(cPlayer.PlayerView.transform.rotation), bullet.Speed));
         _entityManager.AddComponent(e.Id, new MoveDirection());
 
-        _nextFireTime = Time.time + 1f / go.AttackSpeed;
+        _nextFireTime = Time.time + 1f / bullet.AttackSpeed;
+        CoroutineRunner.StartCoroutine(LifeBullet(bullet));
     }
 
     private Vector3 GetDirection(Quaternion rotation)
@@ -46,5 +50,28 @@ public class WeaponPistolet : IWeapon
             id = ePlayer;
 
         return id;
+    }
+
+    private void CreateEntityDamageble(BulletView bullet, int idDamageble)
+    {
+        if (idDamageble == GetIdPlayer())
+            return;
+
+        var e = Entity.Create();
+
+        _entityManager.AddComponent(e.Id, new Damage(idDamageble, bullet.Damage, bullet.EntityId));
+        DestroyBullet(bullet);
+    }
+
+    private IEnumerator LifeBullet(BulletView bullet)
+    {
+        yield return new WaitForSeconds(bullet.Lifetime);
+        DestroyBullet(bullet);
+    }
+
+    private void DestroyBullet(BulletView bullet)
+    {
+        _bulletPool.ReturnObj(bullet);
+        _entityManager.RemoveEntity(bullet.EntityId);
     }
 }
